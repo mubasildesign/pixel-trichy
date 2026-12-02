@@ -182,6 +182,7 @@
     addTool('places', () => togglePlaces(), { pressed: false, txt: true, to: railL });
     addTool('memories', () => toggleMemories(), { pressed: false, txt: true, hidden: true, to: railL });
     addTool('report', () => openReport(), { txt: true, hidden: true, to: railL });
+    railL.insertAdjacentHTML('beforeend', '<a class="iso-badge" href="https://isometriccities.com/" target="_blank" rel="noopener" title="Featured on Isometric Cities"><img src="https://isometriccities.com/badge.svg" alt="Featured on Isometric Cities" width="200" height="48"></a>');
     // right rail: how you look at the map
     addTool('in', () => v.viewport.zoomBy(1.8).applyConstraints());
     addTool('out', () => v.viewport.zoomBy(1 / 1.8).applyConstraints());
@@ -452,7 +453,7 @@
 
     // ---------------------------------------------------------------- about
     function openAbout() {
-      const render = () => `<h2>${t('aboutH')}</h2><p class="desc">${t('aboutIntro')}</p><h3>${t('madeH')}</h3><p>${t('made1')}</p><p>${t('made2')}</p><p>${t('made3')}</p><p>${t('thanks')}</p><p>${t('submitted')}</p><h3>${t('keysH')}</h3><div class="keys">${t('keys').map(k => `<kbd>${k[0]}</kbd><span>${esc(k[1])}</span>`).join('')}</div><div class="foot-btns"><button class="btn btn-primary" data-close>${t('close')}</button></div>`;
+      const render = () => `<h2>${t('aboutH')}</h2><p class="desc">${t('aboutIntro')}</p><h3>${t('madeH')}</h3><p>${t('made1')}</p><p>${t('made2')}</p><p>${t('made3')}</p><p>${t('thanks')}</p><p>${t('submitted')}</p><a class="iso-badge" href="https://isometriccities.com/" target="_blank" rel="noopener" title="Featured on Isometric Cities"><img src="https://isometriccities.com/badge.svg" alt="Featured on Isometric Cities" width="200" height="48"></a><h3>${t('keysH')}</h3><div class="keys">${t('keys').map(k => `<kbd>${k[0]}</kbd><span>${esc(k[1])}</span>`).join('')}</div><div class="foot-btns"><button class="btn btn-primary" data-close>${t('close')}</button></div>`;
       dialog(render(), { wide: true, focus: '.btn-primary', reopen: openAbout });
     }
 
