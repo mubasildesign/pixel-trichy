@@ -128,7 +128,7 @@
     }
     const v = OpenSeadragon({
       element: $('#map'), showNavigationControl: false, prefixUrl: '', animationTime: 1.1, springStiffness: 7, blendTime: 0.15,
-      maxZoomPixelRatio: 3, minZoomImageRatio: 1, visibilityRatio: 1, constrainDuringPan: true, imageLoaderLimit: 6,
+      maxZoomPixelRatio: 3, minZoomImageRatio: 1, visibilityRatio: 1, constrainDuringPan: true, imageLoaderLimit: 16,
       gestureSettingsMouse: { clickToZoom: false, dblClickToZoom: true }, gestureSettingsTouch: { pinchRotate: false },
       crossOriginPolicy: 'Anonymous', homeFillsViewer: false, preserveImageSizeOnResize: true, background: '#201e1c',
     });
@@ -728,7 +728,10 @@
     // ---------------------------------------------------------------- ready: overlays, deep links
     function onReady() {
       applyBounds(); v.viewport.goHome(true); addPinOverlays(); addLabels(); setLabels(labelsOn); placeCityName(); startLive();
-      if (CFG.traffic && CFG.traffic.outline) getJson(CFG.traffic.outline + ver).then(o => addBorder(o.poly)).catch(() => {}); setLang(lang); mini.hidden = false; zoomClasses(); drawMini(); startTraffic();
+      if (CFG.traffic && CFG.traffic.outline) getJson(CFG.traffic.outline + ver).then(o => addBorder(o.poly)).catch(() => {}); setLang(lang); mini.hidden = false; zoomClasses(); drawMini();
+      // traffic and the train graph are over a megabyte; let the first tiles paint before they compete for the connection
+      const later = window.requestIdleCallback || (fn => setTimeout(fn, 1400));
+      later(() => startTraffic(), { timeout: 2200 });
       const ld = $('.loading'); if (ld) { ld.classList.add('done'); setTimeout(() => ld.remove(), 700); }
       if (!store.get('pt-hint')) { store.set('pt-hint', '1'); setTimeout(() => toast(t('hint')), 1200); }
       const h = decodeURIComponent(location.hash.slice(1));

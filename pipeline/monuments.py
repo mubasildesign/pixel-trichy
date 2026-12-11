@@ -352,6 +352,73 @@ def lourdes():
     scatter_life("lourdes", sbox(cx - 40, cy - 30, cx + 62, cy + 30), [sbox(*f), sbox(cx - 22, cy - 12, cx - 2, cy + 12)], 77, cell=10, p=0.45, people=(1, 4), stalls_p=0, autos_p=0, cows_p=0, trees_p=0.18, scooters_p=0.03)
 
 
+def nathar_dargah():
+    """White dome, green prayer hall and pink wings of Nathar Shah Dargah on Madurai Road."""
+    cx, cy = m(10.82210, 78.69120)
+    WHITE, GREEN, PINK, GOLD, BLUE = (246, 248, 244), (34, 148, 76), (230, 154, 168), (228, 184, 62), (86, 174, 214)
+    hall = (cx - 24, cy - 11, cx + 24, cy + 11)
+
+    def draw(cv):
+        cv.ground([(cx - 36, cy - 32), (cx + 38, cy - 32), (cx + 38, cy + 16), (cx - 36, cy + 16)], (214, 204, 186))
+        # blue shade on the west side of the courtyard, pink guest wing on the east
+        cv.box(cx - 34, cy - 26, cx - 8, cy - 14, 2.2, 3.4, BLUE, shade(BLUE, 0.82), outline=False)
+        cv.box(cx + 16, cy - 8, cx + 34, cy + 10, 0, 6.4, PINK, shade(PINK, 1.08), outline=False)
+        cv.box(*hall, 0, 7.2, GREEN, shade(GREEN, 1.12), outline=False)
+        # pink piers and dark green doors along the south face, the one the camera sees
+        for i, x in enumerate(range(-20, 20, 8)):
+            cv.box(cx + x, cy - 12.2, cx + x + 1.4, cy - 10.6, 0, 6.4, PINK, PINK, outline=False, shadow=False)
+            cv.box(cx + x + 1.8, cy - 12.0, cx + x + 6.2, cy - 10.8, 0.3, 4.4, (18, 72, 42), (18, 72, 42), outline=False, shadow=False)
+        # drum, gold scallop, white onion dome, finial
+        cv.frustum(cx, cy, 8.2, 6.4, 7.2, 8.2, 6.4, 9.4, WHITE, WHITE, outline=False)
+        cv.frustum(cx, cy, 9.0, 7.0, 9.2, 8.0, 6.2, 10.6, GOLD, GOLD, outline=False)
+        profile = (0.55, 0.78, 0.94, 1.0, 0.98, 0.86, 0.68, 0.46, 0.26, 0.12, 0.05)
+        for i in range(len(profile) - 1):
+            z0 = 10.6 + i * 1.35
+            cv.frustum(cx, cy, 8.4 * profile[i], 6.5 * profile[i], z0, 8.4 * profile[i + 1], 6.5 * profile[i + 1], z0 + 1.35, WHITE, WHITE, outline=False)
+        zf = 10.6 + 1.35 * (len(profile) - 1)
+        cv.frustum(cx, cy, 0.55, 0.42, zf, 0.12, 0.1, zf + 5.5, GOLD, GOLD, outline=False)
+        for sx in (-23, 23):
+            cv.frustum(cx + sx, cy - 9, 1.15, 0.9, 7.2, 0.7, 0.55, 12.4, WHITE, WHITE, outline=False)
+            cv.frustum(cx + sx, cy - 9, 0.28, 0.22, 12.4, 0.08, 0.06, 15.2, GOLD, GOLD, outline=False)
+    part("nathar", (cx - 40, cy - 36, cx + 42, cy + 20), 42, draw)
+    hide_rect(cx - 36, cy - 30, cx + 36, cy + 16)
+    part("nathar-pave", (cx - 38, cy - 34, cx + 40, cy + 18), 1,
+         lambda cv: cv.ground([(cx - 38, cy - 34), (cx + 40, cy - 34), (cx + 40, cy + 18), (cx - 38, cy + 18)], (214, 204, 186)), ground=True)
+    scatter_life("nathar", sbox(cx - 34, cy - 30, cx + 34, cy - 12), [sbox(cx - 34, cy - 26, cx - 8, cy - 14)], 83,
+                 cell=9, p=0.55, people=(1, 3), stalls_p=0.04, autos_p=0, cows_p=0, trees_p=0.08, scooters_p=0.02)
+
+
+def nsb_bazaar():
+    """Shop rows along the real NSB Road (Chinna Kadai), the crowded bazaar by the Teppakulam."""
+    from shapely.ops import linemerge, substring
+    cx, cy = m(10.82620, 78.69530)
+    parts = [g for g, *_ in _geoms("segments", "subtype='road' and names.primary = 'Netaji Subaschandra Bose Road'") if g.distance(Point(cx, cy)) < 90]
+    line = linemerge(unary_union(parts))
+    d = line.project(Point(cx, cy))
+    sub = substring(line, max(0.0, d - 90), min(line.length, d + 90))
+    roofs = [(198, 86, 64), (64, 128, 186), (232, 168, 60), (70, 148, 92), (176, 96, 148), (92, 98, 112)]
+    step = 7.0
+    n = max(2, int(sub.length / step))
+
+    def shops(cv):
+        road = sub.buffer(5.2, cap_style=2)
+        cv.ground(list(road.exterior.coords), (186, 174, 156))
+        for i in range(n):
+            a = sub.interpolate(sub.length * i / n)
+            b = sub.interpolate(sub.length * min(n, i + 1) / n)
+            dx, dy = b.x - a.x, b.y - a.y
+            L = math.hypot(dx, dy) or 1.0
+            nx, ny = -dy / L, dx / L
+            roof = roofs[i % len(roofs)]
+            for sgn in (-1, 1):
+                ox, oy = nx * 8.2 * sgn, ny * 8.2 * sgn
+                cv.box(a.x + ox - 2.4, a.y + oy - 2.2, a.x + ox + 2.4, a.y + oy + 2.2, 0, 3.8, (236, 226, 208), roof if sgn > 0 else roofs[(i + 3) % len(roofs)], outline=False)
+    x0, y0, x1, y1 = sub.buffer(14).bounds
+    part("nsb", (x0, y0, x1, y1), 8, shops)
+    hide_poly(list(sub.buffer(12, cap_style=2).exterior.coords))
+    scatter_life("nsb", sub.buffer(4.2, cap_style=2), [], 91, cell=8, p=0.9, people=(2, 5), stalls_p=0.45, autos_p=0, cows_p=0, trees_p=0, scooters_p=0.02)
+
+
 # ------------------------------------------------------------------------------------------------ hills
 def heightfield(poly, H, seed, cell=1.6, terrace=1.8, bias=0.62):
     x0, y0, x1, y1 = poly.bounds
@@ -1110,7 +1177,7 @@ def anna_stadium():
 
 # ------------------------------------------------------------------------------------------------ build all
 ALL = dict(srirangam=srirangam, jambukeswarar=jambukeswarar, samayapuram=samayapuram, vayalur=vayalur, woraiyur=woraiyur,
-           lourdes=lourdes, rockfort=rockfort, teppakulam=teppakulam, anna=anna_stadium,
+           lourdes=lourdes, nathar=nathar_dargah, nsb=nsb_bazaar, rockfort=rockfort, teppakulam=teppakulam, anna=anna_stadium,
            erumbeeswarar=lambda: hill("erum", 10.7927, 78.7674, 70, 45, 34, 21),
            goldenrock=lambda: hill("golden", 10.7840, 78.7214, 65, 38, 30, 22), bridges=bridges, flyovers=flyovers, amma=amma_mandapam)
 
