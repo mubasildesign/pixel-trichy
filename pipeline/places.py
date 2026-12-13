@@ -79,6 +79,10 @@ P = [
      "A large butterfly park at Melur on the western end of Srirangam island, with landscaped gardens, lily ponds and glass conservatory domes."),
     ("planetarium", "Anna Science Centre Planetarium", "அண்ணா அறிவியல் மையக் கோளரங்கம்", "Pudukkottai Road", "landmarks", 10.76819, 78.70372,
      "A science centre and planetarium on the Pudukkottai road near the airport, with a domed sky theatre and science galleries."),
+    ("mgmgh", "Mahatma Gandhi Memorial Government Hospital", "மகாத்மா காந்தி நினைவு அரசு மருத்துவமனை", "Puthur", "landmarks", 10.81212, 78.67865,
+     "The main government general hospital in Puthur, serving Tiruchirappalli and nearby districts alongside K.A.P. Viswanatham Government Medical College."),
+    ("district-court", "District Court, Thiruchirappalli", "மாவட்ட நீதிமன்றம், திருச்சிராப்பள்ளி", "Cantonment", "landmarks", 10.80918, 78.68259,
+     "The combined district court complex in Cantonment, opposite the government hospital and Students Road."),
     ("srirangam", "Srirangam", "ஸ்ரீரங்கம்", "Srirangam", "areas", 10.8570, 78.6970,
      "The island between the Cauvery and the Kollidam. Its streets run in concentric squares around the great temple."),
     ("thillai-nagar", "Thillai Nagar", "தில்லை நகர்", "Thillai Nagar", "areas", 10.8225, 78.6836,
@@ -97,6 +101,14 @@ P = [
      "A large planned residential area in the south of the city, off the Madurai road."),
     ("kattur", "Kattur", "காட்டூர்", "Kattur", "areas", 10.7940, 78.7500,
      "A growing residential and shopping area on the Thanjavur road, between the city centre and Thiruverumbur."),
+    ("manachanallur", "Manachanallur", "மண்ணச்சநல்லூர்", "Manachanallur", "areas", 10.9102, 78.7003,
+     "A northern neighbourhood of Tiruchirappalli, on the road toward Thuraiyur."),
+    ("mathur", "Mathur", "மாத்தூர்", "Mathur", "areas", 10.7069, 78.7232,
+     "A village on the Trichy–Pudukkottai road, just south of Gundur."),
+    ("subramaniapuram", "Subramaniapuram", "சுப்பிரமணியபுரம்", "Subramaniapuram", "areas", 10.7873, 78.6989,
+     "A residential neighbourhood beside Kajamalai, south of the railway colony."),
+    ("students-road", "Students Road", "மாணவர் சாலை", "Cantonment", "areas", 10.81121, 78.68322,
+     "A busy stretch in Cantonment running past the District Court and Government Hospital."),
 ]
 
 
@@ -203,10 +215,13 @@ def main():
     import outline
     ol = outline.load()
     bx = ol.bounds
-    # the city name sits in the countryside just below the outline's lowest point
-    low = max(ol.exterior.coords, key=lambda p: p[1])
+    # The name stays under the old city. The highway to Manapparai is further south and is not the city's edge.
+    soon = []
+    oj = ROOT / "web" / "data" / "outline.json"
+    if oj.exists():
+        soon = json.loads(oj.read_text()).get("soon") or []
     data = dict(cats=CATS, places=places, geo=geo_block(), roads=labels, width=WIDTH, height=HEIGHT,
-                outline=dict(label=[round(low[0]), round(min(HEIGHT - 600, low[1] + 1500))], bounds=[round(v) for v in bx]))
+                outline=dict(label=[66000, 50500], bounds=[round(v) for v in bx], soon=soon))
     (WEB / "data" / "places.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     for p in places:
         search.append([p["name"], p["x"], p["y"], {"heritage": "Temple", "rivers": "Waterworks", "landmarks": "Landmark", "areas": "Neighbourhood"}[p["cat"]],

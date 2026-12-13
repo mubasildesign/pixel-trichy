@@ -25,7 +25,7 @@ ADMIN = os.environ.get("PT_ADMIN", "")
 LIVE_WINDOW = 75            # seconds without a heartbeat before a visitor stops counting as "here now"
 KINDS = {"map", "missing", "traffic", "seam", "other"}
 STATUSES = {"new", "seen", "fixed", "wontfix"}
-BBOX = (10.60, 10.99, 78.45, 78.95)   # south, north, west, east: generous, just to reject junk coordinates
+BBOX = (10.54, 10.99, 78.36, 78.95)   # south, north, west, east: generous, just to reject junk coordinates
 
 _lock = threading.Lock()
 _hits = {}                  # (ip, kind) -> [timestamps], a small flood guard
@@ -139,9 +139,11 @@ class H(http.server.SimpleHTTPRequestHandler):
                 text, name = clean(b.get("text"), 280), clean(b.get("name"), 40)
                 if not in_box(lat, lon) or len(text) < 3:
                     return self._json({"error": "bad memory"}, 400)
+                now = int(time.time())
+                # hidden=2 means pending admin approval; hidden=0 is public; hidden=1 is rejected/hidden
                 with db() as c:
-                    cur = c.execute("insert into memories (lat, lon, text, name, ts) values (?,?,?,?,?)", (lat, lon, text, name, int(time.time())))
-                return self._json({"id": cur.lastrowid, "lat": lat, "lon": lon, "text": text, "name": name, "ts": int(time.time())}, 201)
+                    cur = c.execute("insert into memories (lat, lon, text, name, ts, hidden) values (?,?,?,?,?,2)", (lat, lon, text, name, now))
+                return self._json({"id": cur.lastrowid, "lat": lat, "lon": lon, "text": text, "name": name, "ts": now, "pending": True}, 201)
 
             if method == "POST" and path == "/api/reports":
                 if too_many(ip, "report"):
@@ -176,7 +178,18 @@ class H(http.server.SimpleHTTPRequestHandler):
                     with db() as c:
                         c.execute("update reports set status=? where id=?", (st, int(m.group(1))))
                     return self._json({"ok": True})
+                if method == "GET" and path == "/api/admin/memories":
+                    with db() as c:
+                        return self._json([dict(r) for r in c.execute("select id, lat, lon, text, name, ts, hidden from memories order by id desc limit 500").fetchall()])
                 m = re.fullmatch(r"/api/admin/memories/(\d+)", path)
+                if method == "PATCH" and m:
+                    st = self._body().get("status")
+                    code = {"approved": 0, "hidden": 1, "pending": 2}.get(st)
+                    if code is None:
+                        return self._json({"error": "bad status"}, 400)
+                    with db() as c:
+                        c.execute("update memories set hidden=? where id=?", (code, int(m.group(1))))
+                    return self._json({"ok": True, "hidden": code})
                 if method == "DELETE" and m:
                     with db() as c:
                         c.execute("update memories set hidden=1 where id=?", (int(m.group(1)),))

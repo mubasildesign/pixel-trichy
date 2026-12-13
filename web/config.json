@@ -14,6 +14,6 @@
     "vehicles": "assets/vehicles.png",
     "trains": "assets/trains.png"
   },
-  "ver": "15",
+  "ver": "24",
   "api": "/api"
 }

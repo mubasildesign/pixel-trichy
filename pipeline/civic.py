@@ -420,12 +420,294 @@ def loco_yard(name, cx, cy, u, v, n=4, seed=2):
 
 
 # ------------------------------------------------------------------------------------------------ the places
+def _station_facade(cv, p0, p1, z0, z1, arches=True, red_band=False, n_arch=5, sign=False, clock=False):
+    """Draw heritage arches, red fascia band, clock or roofline sign on a vertical station wall."""
+    P = cv.P
+    if red_band:
+        cv.d.polygon([P(*p0, z1 - 2.4), P(*p1, z1 - 2.4), P(*p1, z1 - 0.5), P(*p0, z1 - 0.5)], fill=(186, 40, 38))
+        # white station-name lettering ticks on the red band
+        for k in range(1, 14):
+            t0 = 0.08 + 0.84 * (k - 0.4) / 14
+            t1 = 0.08 + 0.84 * (k + 0.15) / 14
+            a = p0 + (p1 - p0) * t0; b = p0 + (p1 - p0) * t1
+            cv.d.line([P(*a, z1 - 1.45), P(*b, z1 - 1.45)], fill=(248, 244, 236), width=2)
+    if arches:
+        for k in range(n_arch):
+            t0 = (k + 0.18) / n_arch; t1 = (k + 0.82) / n_arch; tm = (t0 + t1) / 2
+            a = p0 + (p1 - p0) * t0; b = p0 + (p1 - p0) * t1; mid = p0 + (p1 - p0) * tm
+            # ground-floor dark arch
+            h_bot = z0 + 0.2; h_sp = z0 + 3.0; h_top = z0 + 4.0
+            cv.d.polygon([P(*a, h_bot), P(*b, h_bot), P(*b, h_sp), P(*mid, h_top), P(*a, h_sp)], fill=(46, 36, 34))
+            # upper-floor arched gallery opening
+            if z1 >= 10.0:
+                u0 = z0 + 5.2; u1 = z0 + 7.2 if red_band else z1 - 2.4; ut = u1 + (1.2 if not red_band else 0.7)
+                if not red_band and n_arch == 3 and k == 1:
+                    ut += 0.9
+                cv.d.polygon([P(*a, u0), P(*b, u0), P(*b, u1), P(*mid, ut), P(*a, u1)], fill=(42, 34, 34))
+    if clock:
+        mid = (p0 + p1) / 2
+        cx_, cy_ = P(*mid, z1 - 1.4)
+        cv.d.rectangle([cx_ - 3, cy_ - 3, cx_ + 3, cy_ + 3], fill=(248, 246, 238), outline=(90, 74, 62))
+        cv.d.line([(cx_, cy_), (cx_, cy_ - 2)], fill=(36, 30, 28))
+        cv.d.line([(cx_, cy_), (cx_ + 2, cy_)], fill=(36, 30, 28))
+    if sign:
+        a = p0 + (p1 - p0) * 0.22; b = p0 + (p1 - p0) * 0.78
+        cv.d.polygon([P(*a, z1 + 0.2), P(*b, z1 + 0.2), P(*b, z1 + 2.8), P(*a, z1 + 2.8)],
+                     fill=(248, 246, 240), outline=(140, 128, 114))
+        cv.d.line([P(*(p0 + (p1 - p0) * 0.26), z1 + 1.5), P(*(p0 + (p1 - p0) * 0.74), z1 + 1.5)],
+                  fill=(152, 40, 36), width=3)
+
+
 def junction():
     pl = [g for g, n, s, c in _geoms("infrastructure", "class='platform' and ST_X(ST_Centroid(geometry)) between 78.678 and 78.692 and ST_Y(ST_Centroid(geometry)) between 10.788 and 10.800")]
     platforms("tpj", pl, 5)
-    # forecourt: taxis, autos, crowds in front of the station
-    cx, cy = m(10.7941, 78.6854)
-    scatter_life("tpj-fore", sbox(cx - 90, cy - 70, cx + 90, cy + 70), [], 9, cell=14, p=0.18, people=(2, 6), stalls_p=0.2, autos_p=0.2, cows_p=0.02, trees_p=0.08, scooters_p=0.15)
+    # Main Tiruchirappalli Junction heritage station building along its real Overture footprint
+    c0 = np.array([-2691.7, -4514.3])
+    u = np.array([-0.828, -0.561])   # along station length (SW)
+    v = np.array([-0.561, 0.828])    # +v faces the NW forecourt, -v faces the platforms
+    th = math.atan2(u[1], u[0])
+
+    def rect(cu, cv_, L, W):
+        c = c0 + u * cu + v * cv_
+        return [tuple(c - u * L / 2 - v * W / 2), tuple(c + u * L / 2 - v * W / 2),
+                tuple(c + u * L / 2 + v * W / 2), tuple(c - u * L / 2 + v * W / 2)]
+
+    site = Polygon(rect(0, 12, 200, 66))
+    hide_poly(list(Polygon(rect(0, 0, 205, 38)).exterior.coords), 0)
+
+    def forecourt(cv):
+        cv.ground(rect(0, 26, 195, 38), (94, 92, 96), outline=(186, 178, 164))
+        # red-curbed central traffic island with lawn patch (reference photo)
+        isl = rect(0, 24, 34, 8)
+        cv.ground(isl, (186, 62, 52), outline=(120, 40, 34))
+        cv.ground(rect(0, 24, 30, 5.2), (104, 158, 82))
+        # pedestrian walkway along the station front
+        cv.ground(rect(0, 10, 186, 7), (196, 188, 174), outline=(156, 148, 134))
+    part("tpj-forecourt", site.buffer(4).bounds, 2, forecourt, ground=True)
+
+    CREAM = (238, 232, 214)
+    ROOF = (212, 204, 188)
+    MAROON = (156, 44, 40)
+
+    # Three architectural sections (right wing, central pavilion, left wing) painted in back-to-front order
+    def wing(name, cu, L, left_portico=False):
+        r = rect(cu, 0, L, 16)
+        bb = Polygon(r).buffer(6).bounds
+
+        def draw(cv):
+            cv.extrude(r, 0, 10.2, CREAM, ROOF)
+            # parapet lip
+            cv.extrude(rect(cu, 0, L + 0.6, 16.6), 9.8, 10.5, (244, 238, 224), ROOF, shadow=False)
+            # detail both the forecourt (+v) and south-facing (-v) walls so the red fascia & arches read cleanly
+            for sgn in (1, -1):
+                p0 = c0 + u * (cu - L / 2) + v * (sgn * 8.1)
+                p1 = c0 + u * (cu + L / 2) + v * (sgn * 8.1)
+                _station_facade(cv, p0, p1, 0, 10.2, arches=True, red_band=True, n_arch=max(5, int(L // 8)))
+            if left_portico:
+                pr = rect(cu + L * 0.25, 11.5, 20, 7)
+                cv.extrude(pr, 4.4, 5.2, (236, 232, 222), (244, 240, 232), shadow=False)
+                for k in (-8, 0, 8):
+                    p = c0 + u * (cu + L * 0.25 + k) + v * 14.2
+                    cv.box(p[0] - 0.35, p[1] - 0.35, p[0] + 0.35, p[1] + 0.35, 0, 4.4, CREAM, CREAM, outline=False, shadow=False)
+        part(name, bb, 14, draw)
+
+    wing("tpj-wing-e", -58, 66, left_portico=False)
+    wing("tpj-wing-w", 58, 66, left_portico=True)
+
+    # Iconic central heritage pavilion: stepped parapet, 3 grand arches, clock, Tamil roof sign, flagpoles, maroon-pillared portico
+    cr = rect(0, 0.8, 52, 19.6)
+    cbb = Polygon(cr).buffer(12).bounds
+
+    def center(cv):
+        # main central hall
+        cv.extrude(cr, 0, 13.6, CREAM, ROOF)
+        # stepped upper parapet
+        cv.extrude(rect(0, 0.8, 36, 19.8), 13.6, 15.0, (244, 238, 224), ROOF, shadow=False)
+        # two projecting corner bays with maroon awnings and tall white flagpoles
+        for sgn in (-1, 1):
+            br = rect(sgn * 21.5, 1.8, 9.2, 20.8)
+            cv.extrude(br, 0, 14.0, (242, 236, 220), ROOF, shadow=False)
+            # maroon hood/awning on both long sides
+            for fs in (1, -1):
+                hr = rect(sgn * 21.5, 1.8 + fs * 10.8, 7.6, 2.2)
+                cv.extrude(hr, 9.8, 10.9, MAROON, shade(MAROON, 1.15), shadow=False)
+            # tall white flagpole mast
+            fp_ = c0 + u * (sgn * 21.5) + v * 9.5
+            cv.d.line([cv.P(*fp_, 14.0), cv.P(*fp_, 23.0)], fill=(244, 244, 240), width=2)
+        # central facade: 3 grand arches, clock, and Tamil sign board on top
+        for fs in (1, -1):
+            p0 = c0 + u * (-16.5) + v * (0.8 + fs * 9.9)
+            p1 = c0 + u * (16.5) + v * (0.8 + fs * 9.9)
+            _station_facade(cv, p0, p1, 0, 14.8, arches=True, red_band=False, n_arch=3, sign=(fs == -1), clock=True)
+        # cantilevered flat grey portico canopy on the forecourt side (+v) with maroon columns
+        for k in (-14, -7, 0, 7, 14):
+            p = c0 + u * k + v * 15.8
+            cv.box(p[0] - 0.45, p[1] - 0.45, p[0] + 0.45, p[1] + 0.45, 0, 4.8, MAROON, MAROON, outline=False, shadow=False)
+        cv.extrude(rect(0, 13.8, 36, 7.8), 4.8, 5.6, (216, 214, 208), (228, 226, 220), shadow=False)
+        # tall central mast in the forecourt (seen in reference photo 4)
+        mp = c0 + v * 21.5
+        cv.d.line([cv.P(*mp, 0), cv.P(*mp, 26.0)], fill=(210, 212, 216), width=2)
+    part("tpj-center", cbb, 28, center)
+
+    # White taxis, yellow-black autos, and passengers in the forecourt
+    rng = np.random.default_rng(19)
+    items = []
+    for k in range(-6, 7):
+        p = c0 + u * (k * 8.5) + v * 32.0
+        kind = "car" if k % 2 == 0 else "auto"
+        items.append((kind, p[0], p[1], int(rng.integers(0, 1 << 20)), th))
+    for _ in range(28):
+        p = c0 + u * rng.uniform(-75, 75) + v * rng.uniform(12, 28)
+        items.append(("person", p[0], p[1], int(rng.integers(0, 1 << 20)), 0))
+    _sprite_part("tpj-fore-life", site.buffer(4).bounds, items, 8)
+
+
+def care_college():
+    """CARE Group of Institutions (Engineering College + International School) at Thayanur on the Dindigul highway."""
+    rng = np.random.default_rng(77)
+    # 1. CARE College of Engineering (main courtyard-grid campus, ~184m E-W x 125m N-S)
+    cx, cy = -10535.0, -7278.0
+    hide_poly(list(sbox(cx - 108, cy - 195, cx + 105, cy + 78).exterior.coords), 0)
+
+    def eng_ground(cv):
+        # lush campus lawns & perimeter fields
+        cv.ground([(cx - 102, cy - 188), (cx + 100, cy - 188), (cx + 100, cy + 72), (cx - 102, cy + 72)], (104, 156, 78))
+        # open sandy athletic ground south of the college (visible in satellite view)
+        cv.ground([(cx - 88, cy - 180), (cx + 42, cy - 180), (cx + 68, cy - 92), (cx - 88, cy - 92)], (184, 162, 128), outline=(146, 128, 98))
+        # asphalt entry road and front parking apron
+        cv.ground([(cx - 96, cy - 86), (cx + 92, cy - 86), (cx + 92, cy - 70), (cx - 96, cy - 70)], (108, 106, 110))
+        # paved arrival plaza in front of the main west entry
+        cv.ground([(cx - 72, cy - 70), (cx - 34, cy - 70), (cx - 34, cy - 54), (cx - 72, cy - 54)], (214, 208, 194), outline=(176, 170, 158))
+        # dark-paved bus parking bay
+        cv.ground([(cx - 30, cy - 106), (cx + 28, cy - 106), (cx + 28, cy - 92), (cx - 30, cy - 92)], (96, 94, 100))
+    part("care-eng-ground", (cx - 106, cy - 192, cx + 104, cy + 76), 1, eng_ground, ground=True)
+
+    WHITE = (242, 240, 234)
+    ROOF_W = (232, 230, 224)
+    TERRA = (168, 90, 68)
+    WIN = (58, 70, 84)
+    COURT = (88, 140, 68)
+
+    def eng_block(name, x0, y0, x1, y1, h=9.6, terra_roof=False, tower=False):
+        def draw(cv):
+            cv.box(x0, y0, x1, y1, 0, h, WHITE, TERRA if terra_roof else ROOF_W)
+            # recessed horizontal window bands on south and west faces
+            for z in (2.2, 5.8) if h >= 8.5 else (2.4,):
+                cv.d.polygon([cv.P(x0 + 1.2, y0, z), cv.P(x1 - 1.2, y0, z), cv.P(x1 - 1.2, y0, z + 1.7), cv.P(x0 + 1.2, y0, z + 1.7)], fill=WIN)
+                cv.d.polygon([cv.P(x0, y0 + 1.2, z), cv.P(x0, y1 - 1.2, z), cv.P(x0, y1 - 1.2, z + 1.7), cv.P(x0, y0 + 1.2, z + 1.7)], fill=shade(WIN, 0.8))
+            if terra_roof:
+                # pitched terracotta roof ridges across the academic wing
+                n = max(2, int((x1 - x0) // 14))
+                for k in range(n):
+                    a = x0 + (x1 - x0) * k / n; b = x0 + (x1 - x0) * (k + 1) / n; ym = (y0 + y1) / 2
+                    cv.d.polygon([cv.P(a, y0, h), cv.P(b, y0, h), cv.P(b, ym, h + 2.2), cv.P(a, ym, h + 2.2)], fill=shade(TERRA, 1.08), outline=shade(TERRA, 0.7))
+                    cv.d.polygon([cv.P(a, ym, h + 2.2), cv.P(b, ym, h + 2.2), cv.P(b, y1, h), cv.P(a, y1, h)], fill=shade(TERRA, 0.85), outline=shade(TERRA, 0.65))
+            if tower:
+                # iconic tall white vertical stair/entry tower on the west side (seen in reference photo 3)
+                cv.box(x0, y0, x0 + 10, y0 + 12, 0, 16.8, (246, 244, 238), (234, 232, 226))
+        part(name, (x0 - 2, y0 - 2, x1 + 2, y1 + 2), 20 if tower else 14, draw)
+
+    # Rear north wing (white + terracotta strips)
+    eng_block("care-n1", cx - 86, cy + 36, cx - 22, cy + 60, h=9.6, terra_roof=False)
+    eng_block("care-n2", cx - 12, cy + 36, cx + 62, cy + 60, h=9.6, terra_roof=True)
+    # Central courtyard-grid wings (alternating terracotta & white blocks with lush courtyards between)
+    eng_block("care-m1", cx - 86, cy - 8, cx - 56, cy + 32, h=9.2, terra_roof=True)
+    eng_block("care-m2", cx - 36, cy + 2, cx + 18, cy + 28, h=9.6, terra_roof=True)
+    eng_block("care-m3", cx + 32, cy - 12, cx + 76, cy + 34, h=9.4, terra_roof=False)
+    # Long iconic south front wing with terracotta roof strips + tall white west stair tower
+    eng_block("care-s1", cx - 86, cy - 52, cx - 44, cy - 22, h=9.8, terra_roof=False, tower=True)
+    eng_block("care-s2", cx - 34, cy - 52, cx + 38, cy - 24, h=10.0, terra_roof=True)
+    eng_block("care-s3", cx + 44, cy - 52, cx + 82, cy - 22, h=9.0, terra_roof=False)
+    # Connecting white bridge/canopy between west and central front wings
+    eng_block("care-br", cx - 44, cy - 42, cx - 34, cy - 32, h=5.2, terra_roof=False)
+
+    # Row of yellow CARE college buses along the front driveway & bus bay
+    YELLOW = (234, 190, 42)
+    for k, bx in enumerate((-52, -16, -2, 12, 26, 56)):
+        bus3d(f"care-bus-{k}", np.array([cx + bx, cy - 78.0]), 0.0, YELLOW)
+    for k, bx in enumerate((-20, -13, -6, 1, 8, 15)):
+        bus3d(f"care-pbus-{k}", np.array([cx + bx, cy - 99.0]), math.pi / 2, YELLOW)
+
+    # Courtyard & avenue trees around the engineering campus
+    trees = []
+    for tx in range(int(cx - 94), int(cx + 90), 16):
+        trees.append(("tree", tx, cy - 64, int(rng.integers(0, 1 << 20)), 0))
+    for ty in range(int(cy - 172), int(cy - 88), 14):
+        trees.append(("tree", cx - 94, ty, int(rng.integers(0, 1 << 20)), 0))
+    for (tx, ty) in ((cx - 46, cy + 12), (cx + 25, cy + 12), (cx - 18, cy - 10), (cx + 8, cy - 10)):
+        trees.append(("tree", tx, ty, int(rng.integers(0, 1 << 20)), 0))
+    _sprite_part("care-eng-trees", (cx - 104, cy - 186, cx + 100, cy + 70), trees, 12)
+
+    # 2. CARE International School (SE of the college: white barrel-vaulted hall + circular tree rotunda + CARE pylon)
+    sc = np.array([-10386.2, -7546.6])
+    su = np.array([-0.729, -0.684])
+    sv = np.array([-0.684, 0.729])
+
+    def srect(cu, cv_, L, W):
+        c = sc + su * cu + sv * cv_
+        return [tuple(c - su * L / 2 - sv * W / 2), tuple(c + su * L / 2 - sv * W / 2),
+                tuple(c + su * L / 2 + sv * W / 2), tuple(c - su * L / 2 + sv * W / 2)]
+
+    sbox_poly = Polygon(srect(0, 0, 128, 108))
+    hide_poly(list(sbox_poly.exterior.coords), 0)
+
+    def sch_ground(cv):
+        cv.ground(srect(0, 0, 122, 102), (104, 152, 74))
+        # striped paved entrance plaza in front of the circular rotunda
+        cv.ground(srect(-10, -34, 64, 24), (206, 200, 190), outline=(170, 164, 154))
+        for k in range(-9, 10):
+            a = sc + su * (-10 + k * 3.0) + sv * (-45)
+            b = sc + su * (-10 + k * 3.0) + sv * (-23)
+            cv.d.line([cv.P(*a), cv.P(*b)], fill=(182, 176, 166))
+        # green sports field beside the hall
+        cv.ground(srect(-28, 12, 40, 38), (112, 156, 72), outline=(224, 222, 212))
+    part("care-sch-ground", sbox_poly.buffer(4).bounds, 1, sch_ground, ground=True)
+
+    # Barrel-vaulted white school hall (from reference photo 2)
+    hr = srect(10, 12, 74, 34)
+
+    def sch_hall(cv):
+        cv.extrude(hr, 0, 8.8, (232, 222, 208), ROOF_W)
+        # terracotta accents along the 2-storey front facade
+        p0 = sc + su * (-27) + sv * (-5.2); p1 = sc + su * 47 + sv * (-5.2)
+        for z in (1.6, 5.2):
+            cv.d.polygon([cv.P(*p0, z), cv.P(*p1, z), cv.P(*p1, z + 1.8), cv.P(*p0, z + 1.8)], fill=(154, 96, 78))
+        # white flat entrance canopy
+        cv.extrude(srect(-6, -10, 26, 9), 3.8, 4.4, WHITE, (248, 248, 244), shadow=False)
+        # signature curved white barrel-vault roof with skylight ribs
+        a = sc + su * (-26) + sv * 12; b = sc + su * 46 + sv * 12
+        vault(cv, a, b, 33.0, 8.8, 5.6, (242, 242, 238), n=10)
+    part("care-sch-hall", Polygon(hr).buffer(14).bounds, 18, sch_hall)
+
+    # Signature circular white open-air rotunda wall around a lush green tree + tall white CARE pylon tower
+    rc = sc + su * 4 + sv * (-26)
+
+    def sch_rotunda(cv):
+        outer = Point(*rc).buffer(11.5, quad_segs=16)
+        inner = Point(*rc).buffer(9.6, quad_segs=16)
+        # draw circular white wall as two-tier ring
+        cv.extrude(list(outer.exterior.coords), 0, 5.2, WHITE, (246, 246, 242), holes=[list(inner.exterior.coords)])
+        # lush green tree canopy filling the circular courtyard
+        for dx, dy, r_ in ((0, 0, 6.2), (-3, 2, 4.5), (3, -2, 4.2), (2, 3, 4.0)):
+            px_, py_ = cv.P(rc[0] + dx, rc[1] + dy, 3.6)
+            cv.d.ellipse([px_ - r_ * 2, py_ - r_ * 1.4, px_ + r_ * 2, py_ + r_ * 1.4], fill=(64, 118, 52), outline=(44, 88, 38))
+        # tall white vertical CARE pylon tower beside the rotunda with dark navy CARE logo band
+        pc = rc + su * (-12.5) + sv * 8.5
+        pr = [tuple(pc - su * 3.8 - sv * 1.2), tuple(pc + su * 3.8 - sv * 1.2),
+              tuple(pc + su * 3.8 + sv * 1.2), tuple(pc - su * 3.8 + sv * 1.2)]
+        cv.extrude(pr, 0, 17.5, (248, 248, 246), (240, 240, 238))
+        # navy "CARE" accent band near the top of the pylon
+        for sgn in (-1, 1):
+            a = pc - su * 3.2 + sv * (sgn * 1.25); b = pc + su * 3.2 + sv * (sgn * 1.25)
+            cv.d.line([cv.P(*a, 14.8), cv.P(*b, 14.8)], fill=(26, 52, 92), width=3)
+    part("care-sch-rotunda", Point(*rc).buffer(22).bounds, 22, sch_rotunda)
+
+    # Palm-lined entrance avenue in front of the school
+    palms = []
+    for k in range(5):
+        p = sc + su * (-28 + k * 5.2) + sv * (-22)
+        palms.append(("tree", p[0], p[1], 1 + 3 * k, 0))
+    _sprite_part("care-sch-palms", sbox_poly.buffer(4).bounds, palms, 12)
 
 
 def central_bus():
@@ -876,4 +1158,4 @@ def planetarium():
 
 
 M.ALL.update(junction=junction, centralbus=central_bus, chatram=chatram, gandhi=gandhi_market, goldenrockworks=golden_rock_works,
-             bhel=bhel, airport=airport, panjappur=panjappur, butterfly=butterfly_park, planetarium=planetarium)
+             bhel=bhel, airport=airport, panjappur=panjappur, butterfly=butterfly_park, planetarium=planetarium, care=care_college)

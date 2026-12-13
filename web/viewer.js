@@ -35,8 +35,8 @@
       memories: 'Memories', report: 'Report', tipMemories: 'Pin a memory on the map', tipReport: 'Report something wrong on the map', tipLang: 'Language',
       liveNow: '{n} here now', visitors: '{n} visitors', visitor1: '1 visitor', cancel: 'Cancel',
       madeA: 'Made with', madeB: 'for Trichy',
-      memMode: 'Click a spot to pin a memory of it · Esc closes', memTitle: 'Pin a memory', memDesc: 'Share a short memory of this place. Everyone who opens the map can read it.',
-      memText: 'Your memory', memPh: 'I used to buy sweets here after school…', memName: 'Your name (optional)', memNamePh: 'Name or initials', memSubmit: 'Pin it', memThanks: 'Memory pinned', memOutside: 'That spot is outside the map.', memHide: 'Hide memories',
+      memMode: 'Click a spot to pin a memory of it · Esc closes', memTitle: 'Pin a memory', memDesc: 'Share a short memory of this place. It will appear on the map once approved.',
+      memText: 'Your memory', memPh: 'I used to buy sweets here after school…', memName: 'Your name (optional)', memNamePh: 'Name or initials', memSubmit: 'Submit memory', memThanks: 'Memory submitted — it will appear once approved', memOutside: 'That spot is outside the map.', memHide: 'Hide memories',
       repTitle: 'Report a problem', repDesc: 'Found something wrong or missing on the map? Tell us where and what.', tabNew: 'New report', tabMine: 'My reports',
       repKind: 'What is it about?', kinds: { map: 'Wrong on the map', missing: 'Missing place', traffic: 'Traffic', seam: 'Seam or glitch', other: 'Other' },
       repWhere: 'Where', repHere: 'Map centre', repSpot: 'Spot you picked', repPick: 'Choose on map', repPickMsg: 'Click the spot with the problem · Esc cancels',
@@ -71,8 +71,8 @@
       memories: 'நினைவுகள்', report: 'புகார்', tipMemories: 'வரைபடத்தில் ஒரு நினைவைப் பதியுங்கள்', tipReport: 'வரைபடத்தில் உள்ள பிழையைத் தெரிவியுங்கள்', tipLang: 'மொழி',
       liveNow: '{n} பேர் இப்போது இங்கே', visitors: '{n} பார்வையாளர்கள்', visitor1: '1 பார்வையாளர்', cancel: 'ரத்து',
       madeA: 'அன்புடன்', madeB: 'திருச்சிக்காக',
-      memMode: 'நினைவைப் பதிய ஓர் இடத்தைத் தொடவும் · மூட Esc', memTitle: 'ஒரு நினைவைப் பதியுங்கள்', memDesc: 'இந்த இடத்தைப் பற்றிய சிறு நினைவைப் பகிருங்கள். வரைபடத்தைத் திறக்கும் அனைவரும் இதைப் படிக்கலாம்.',
-      memText: 'உங்கள் நினைவு', memPh: 'பள்ளி முடிந்ததும் இங்கே இனிப்பு வாங்குவேன்…', memName: 'உங்கள் பெயர் (விருப்பம்)', memNamePh: 'பெயர் அல்லது முதலெழுத்துகள்', memSubmit: 'பதி', memThanks: 'நினைவு பதியப்பட்டது', memOutside: 'அந்த இடம் வரைபடத்துக்கு வெளியே உள்ளது.', memHide: 'நினைவுகளை மறை',
+      memMode: 'நினைவைப் பதிய ஓர் இடத்தைத் தொடவும் · மூட Esc', memTitle: 'ஒரு நினைவைப் பதியுங்கள்', memDesc: 'இந்த இடத்தைப் பற்றிய சிறு நினைவைப் பகிருங்கள். ஒப்புதல் பெற்ற பிறகு வரைபடத்தில் தோன்றும்.',
+      memText: 'உங்கள் நினைவு', memPh: 'பள்ளி முடிந்ததும் இங்கே இனிப்பு வாங்குவேன்…', memName: 'உங்கள் பெயர் (விருப்பம்)', memNamePh: 'பெயர் அல்லது முதலெழுத்துகள்', memSubmit: 'சமர்ப்பி', memThanks: 'நினைவு அனுப்பப்பட்டது — ஒப்புதலுக்குப் பிறகு தோன்றும்', memOutside: 'அந்த இடம் வரைபடத்துக்கு வெளியே உள்ளது.', memHide: 'நினைவுகளை மறை',
       repTitle: 'ஒரு சிக்கலைத் தெரிவியுங்கள்', repDesc: 'வரைபடத்தில் ஏதேனும் தவறு அல்லது விடுபாடு இருக்கிறதா? எங்கே, என்ன என்று சொல்லுங்கள்.', tabNew: 'புதிய புகார்', tabMine: 'என் புகார்கள்',
       repKind: 'எதைப் பற்றியது?', kinds: { map: 'வரைபடத்தில் தவறு', missing: 'விடுபட்ட இடம்', traffic: 'போக்குவரத்து', seam: 'இணைப்புக் கோடு / குறைபாடு', other: 'மற்றவை' },
       repWhere: 'எங்கே', repHere: 'வரைபட மையம்', repSpot: 'நீங்கள் தேர்ந்த இடம்', repPick: 'வரைபடத்தில் தேர்வு', repPickMsg: 'சிக்கல் உள்ள இடத்தைத் தொடவும் · ரத்து செய்ய Esc',
@@ -185,7 +185,11 @@
     railL.insertAdjacentHTML('beforeend', '<a class="iso-badge" href="https://isometriccities.com/" target="_blank" rel="noopener" title="Featured on Isometric Cities"><img src="https://isometriccities.com/badge.svg" alt="Featured on Isometric Cities" width="200" height="48"></a>');
     // right rail: how you look at the map
     addTool('in', () => v.viewport.zoomBy(1.8).applyConstraints());
-    addTool('out', () => v.viewport.zoomBy(1 / 1.8).applyConstraints());
+    addTool('out', () => {
+      const home = v.viewport.getHomeZoom();
+      if (v.viewport.getZoom() <= home * 1.85) v.viewport.goHome();
+      else v.viewport.zoomBy(1 / 1.8).applyConstraints();
+    });
     addTool('full', () => toggleFull());
     sep();
     addTool('layer', () => setAi(!aiOn), { pressed: aiOn, hidden: true });
@@ -213,6 +217,12 @@
       const el = document.documentElement;
       if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
     }
+    document.addEventListener('fullscreenchange', () => {
+      setTimeout(() => {
+        applyBounds();
+        if (v.viewport.getZoom() <= v.viewport.getHomeZoom() * 2.2) v.viewport.goHome();
+      }, 80);
+    });
 
     // ---------------------------------------------------------------- places: pins, strip, dock
     const pins = new Map();
@@ -313,6 +323,7 @@
       const z = imgZoom(), b = document.body.classList;
       b.toggle('zoom-far', z > 0.32); b.toggle('zoom-mid', z > 0.5); b.toggle('zoom-near', z > 0.8);
       b.toggle('zoom-overview', z < 0.09);
+      b.toggle('zoom-soon', z < 0.18);
     }
 
     // ---------------------------------------------------------------- city border and name (vector, crisp at every zoom)
@@ -340,6 +351,12 @@
       if (!ol) return;
       cityName.innerHTML = `<span class="cn-en">TIRUCHIRAPPALLI</span><span class="cn-ta" lang="ta">திருச்சிராப்பள்ளி</span>`;
       v.addOverlay({ element: cityName, location: px2vp(ol.label[0], ol.label[1]), placement: OpenSeadragon.Placement.CENTER, checkResize: false });
+      for (const pt of ol.soon || []) {
+        const el = document.createElement('div');
+        el.className = 'soon-label';
+        el.textContent = 'Coming soon';
+        v.addOverlay({ element: el, location: px2vp(pt[0], pt[1]), placement: OpenSeadragon.Placement.CENTER, checkResize: false });
+      }
     }
 
     // ---------------------------------------------------------------- search
@@ -546,8 +563,8 @@
         try {
           const m = await post('/memories', { lat: pt.lat, lon: pt.lon, text: ta.value.trim(), name: nm_.value.trim() });
           store.set('pt-name', nm_.value.trim()); memDraft.text = '';
-          const pin = memPin(m); closeDialog(true); clearSpot(); setMode(null); toast(t('memThanks'));
-          setTimeout(() => openMemCard(m, pin), 150);
+          closeDialog(true); clearSpot(); setMode(null); toast(t('memThanks'));
+          if (!m.pending) { const pin = memPin(m); setTimeout(() => openMemCard(m, pin), 150); }
         } catch (e) { send.disabled = false; send.textContent = t('memSubmit'); err.textContent = e.msg || t('repFail'); err.hidden = false; }
       });
     }

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pixel Trichy — Admin</title>
+<link rel="icon" href="assets/favicon-32.png?v=3" type="image/png" sizes="32x32">
+<style>
+  :root {
+    --bg: #141312; --card: #1d1b19; --border: #2e2a26; --fg: #f4efe6; --muted: #a39a8e;
+    --accent: #f0a23c; --green: #38a169; --red: #e53e3e; --amber: #d69e2e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); min-height: 100vh; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border); background: #181614; position: sticky; top: 0; z-index: 10; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .06em; }
+  .brand img { height: 24px; width: auto; }
+  .brand small { color: var(--accent); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 20px; }
+  .gate { max-width: 380px; margin: 80px auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
+  .gate h1 { margin: 0 0 6px; font-size: 18px; }
+  .gate p { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+  .input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #121110; color: var(--fg); font: inherit; }
+  .input:focus { outline: none; border-color: var(--accent); }
+  .btn { border: 1px solid var(--border); background: #262320; color: var(--fg); padding: 7px 12px; border-radius: 8px; font: 600 13px/1 system-ui, sans-serif; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { background: #302c28; }
+  .btn-primary { background: var(--accent); color: #161310; border-color: transparent; }
+  .btn-primary:hover { filter: brightness(1.06); background: var(--accent); }
+  .btn-approve { background: rgba(56, 161, 105, .18); color: #68d391; border-color: rgba(56, 161, 105, .4); }
+  .btn-approve:hover { background: rgba(56, 161, 105, .3); }
+  .btn-hide { background: rgba(229, 62, 62, .15); color: #fc8181; border-color: rgba(229, 62, 62, .35); }
+  .btn-hide:hover { background: rgba(229, 62, 62, .26); }
+  .err { color: #fc8181; font-size: 13px; margin-top: 10px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .tab { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: 600 13px/1 system-ui, sans-serif; cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--fg); color: #141312; border-color: transparent; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .pill { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font: 600 12px/1.2 system-ui, sans-serif; cursor: pointer; }
+  .pill.on { border-color: var(--accent); color: var(--accent); }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .text { margin: 0; font-size: 15px; color: var(--fg); white-space: pre-wrap; }
+  .meta { color: var(--muted); font-size: 12px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 3px 8px; border-radius: 999px; }
+  .b-pending { background: rgba(214, 158, 46, .2); color: #f6e05e; }
+  .b-approved { background: rgba(56, 161, 105, .2); color: #68d391; }
+  .b-hidden { background: rgba(229, 62, 62, .18); color: #fc8181; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .empty { text-align: center; color: var(--muted); padding: 48px 16px; background: var(--card); border: 1px dashed var(--border); border-radius: 12px; }
+  select.btn { padding: 6px 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="assets/logo.png?v=3" alt="">
+    <span>PIXEL TRICHY</span>
+    <small>Admin</small>
+  </div>
+  <div class="actions">
+    <a class="btn" href="./">Back to map</a>
+    <button type="button" class="btn" id="refreshBtn" hidden>Refresh</button>
+    <button type="button" class="btn" id="logoutBtn" hidden>Lock</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <form class="gate" id="gate">
+    <h1>Admin sign-in</h1>
+    <p>Enter your Pixel Trichy admin key to approve memories and manage reports.</p>
+    <input class="input" id="keyInput" type="password" placeholder="Admin key" autocomplete="current-password" required>
+    <div style="margin-top:12px;display:flex;justify-content:flex-end">
+      <button type="submit" class="btn btn-primary">Unlock</button>
+    </div>
+    <div class="err" id="gateErr" hidden></div>
+  </form>
+
+  <section id="app" hidden>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab" data-tab="memories" aria-selected="true">Memories (<span id="memPendingCount">0</span> pending)</button>
+      <button type="button" class="tab" data-tab="reports" aria-selected="false">Reports (<span id="repNewCount">0</span> new)</button>
+    </div>
+
+    <div id="paneMemories">
+      <div class="pills" id="memFilter">
+        <button type="button" class="pill on" data-f="pending">Pending</button>
+        <button type="button" class="pill" data-f="approved">Approved</button>
+        <button type="button" class="pill" data-f="hidden">Hidden</button>
+        <button type="button" class="pill" data-f="all">All</button>
+      </div>
+      <div class="list" id="memList"></div>
+    </div>
+
+    <div id="paneReports" hidden>
+      <div class="list" id="repList"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = ts => new Date(ts * 1000).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const stateOf = m => m.hidden === 2 ? 'pending' : m.hidden === 0 ? 'approved' : 'hidden';
+
+  let key = sessionStorage.getItem('pt-admin-key') || '';
+  let memories = [], reports = [], memFilter = 'pending', tab = 'memories';
+
+  async function req(path, opts = {}) {
+    const r = await fetch('/api' + path, {
+      ...opts,
+      headers: { 'content-type': 'application/json', 'x-admin': key, ...(opts.headers || {}) },
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status });
+    return j;
+  }
+
+  async function loadAll() {
+    const [m, r] = await Promise.all([req('/admin/memories'), req('/admin/reports')]);
+    memories = m; reports = r;
+    $('#memPendingCount').textContent = memories.filter(x => x.hidden === 2).length;
+    $('#repNewCount').textContent = reports.filter(x => x.status === 'new').length;
+    renderMemories();
+    renderReports();
+  }
+
+  function renderMemories() {
+    const list = memories.filter(m => memFilter === 'all' || stateOf(m) === memFilter);
+    const el = $('#memList');
+    if (!list.length) { el.innerHTML = `<div class="empty">No ${esc(memFilter)} memories.</div>`; return; }
+    el.innerHTML = list.map(m => {
+      const st = stateOf(m);
+      const mapUrl = `./?lat=${m.lat.toFixed(5)}&lng=${m.lon.toFixed(5)}&zoom=0.6`;
+      return `<article class="item" data-id="${m.id}">
+        <div class="item-top">
+          <p class="text">${esc(m.text)}</p>
+          <span class="badge b-${st}">${st}</span>
+        </div>
+        <div class="meta">
+          <span>#${m.id}</span>
+          <span>${m.name ? esc(m.name) : 'Anonymous'}</span>
+          <span>${fmt(m.ts)}</span>
+          <span>${m.lat.toFixed(5)}, ${m.lon.toFixed(5)}</span>
+        </div>
+        <div class="actions">
+          ${st !== 'approved' ? `<button type="button" class="btn btn-approve" data-act="approved">Approve & publish</button>` : ''}
+          ${st !== 'hidden' ? `<button type="button" class="btn btn-hide" data-act="hidden">${st === 'pending' ? 'Reject' : 'Hide'}</button>` : ''}
+          ${st !== 'pending' ? `<button type="button" class="btn" data-act="pending">Move to pending</button>` : ''}
+          <a class="btn" href="${mapUrl}" target="_blank" rel="noopener">View on map</a>
+        </div>
+      </article>`;
+    }).join('');
+    el.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', async () => {
+      const id = btn.closest('.item').dataset.id, status = btn.dataset.act;
+      btn.disabled = true;
+      try { await req('/admin/memories/' + id, { method: 'PATCH', body: JSON.stringify({ status }) }); await loadAll(); }
+      catch (e) { btn.disabled = false; alert(e.message); }
+    }));
+  }
+
+  function renderReports() {
+    const el = $('#repList');
+    if (!reports.length) { el.innerHTML = `<div class="empty">No reports yet.</div>`; return; }
+    el.innerHTML = reports.map(r => {
+      const mapUrl = `./?lat=${r.lat.toFixed(5)}&lng=${r.lon.toFixed(5)}&zoom=0.7`;
+      return `<article class="item" data-id="${r.id}">
+        <div class="item-top">
+          <p class="text">${esc(r.note)}</p>
+          <span class="badge b-${r.status === 'fixed' ? 'approved' : r.status === 'new' ? 'pending' : 'hidden'}">${esc(r.kind)} · ${esc(r.status)}</span>
+        </div>
+        <div class="meta">
+          <span>#${r.id}</span>
+          <span>${fmt(r.ts)}</span>
+          <span>${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}</span>
+        </div>
+        <div class="actions">
+          <select class="btn" data-rep-status>
+            ${['new', 'seen', 'fixed', 'wontfix'].map(s => `<option value="${s}"${s === r.status ? ' selected' : ''}>${s}</option>`).join('')}
+          </select>
+          <a class="btn" href="${mapUrl}" target="_blank" rel="noopener">View on map</a>
+        </div>
+      </article>`;
+    }).join('');
+    el.querySelectorAll('[data-rep-status]').forEach(sel => sel.addEventListener('change', async () => {
+      const id = sel.closest('.item').dataset.id;
+      try { await req('/admin/reports/' + id, { method: 'PATCH', body: JSON.stringify({ status: sel.value }) }); await loadAll(); }
+      catch (e) { alert(e.message); }
+    }));
+  }
+
+  async function unlock(k) {
+    key = k.trim();
+    const err = $('#gateErr'); err.hidden = true;
+    try {
+      await loadAll();
+      sessionStorage.setItem('pt-admin-key', key);
+      $('#gate').hidden = true; $('#app').hidden = false;
+      $('#refreshBtn').hidden = false; $('#logoutBtn').hidden = false;
+    } catch (e) {
+      sessionStorage.removeItem('pt-admin-key'); key = '';
+      err.textContent = e.status === 403 ? 'Wrong admin key (or admin is not configured on this server).' : ('Error: ' + e.message);
+      err.hidden = false;
+    }
+  }
+
+  $('#gate').addEventListener('submit', e => { e.preventDefault(); unlock($('#keyInput').value); });
+  $('#refreshBtn').addEventListener('click', () => loadAll().catch(e => alert(e.message)));
+  $('#logoutBtn').addEventListener('click', () => {
+    sessionStorage.removeItem('pt-admin-key'); key = '';
+    $('#keyInput').value = ''; $('#app').hidden = true; $('#gate').hidden = false;
+    $('#refreshBtn').hidden = true; $('#logoutBtn').hidden = true;
+  });
+  document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
+    $('#paneMemories').hidden = tab !== 'memories';
+    $('#paneReports').hidden = tab !== 'reports';
+  }));
+  $('#memFilter').addEventListener('click', e => {
+    const b = e.target.closest('.pill'); if (!b) return;
+    memFilter = b.dataset.f;
+    $('#memFilter').querySelectorAll('.pill').forEach(x => x.classList.toggle('on', x === b));
+    renderMemories();
+  });
+
+  if (key) unlock(key);
+})();
+</script>
+</body>
+</html>

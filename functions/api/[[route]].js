@@ -2,7 +2,7 @@
 const LIVE_WINDOW = 75;
 const KINDS = ['map', 'missing', 'traffic', 'seam', 'other'];
 const STATUSES = ['new', 'seen', 'fixed', 'wontfix'];
-const BBOX = [10.60, 10.99, 78.45, 78.95];
+const BBOX = [10.54, 10.99, 78.36, 78.95];
 const LIMITS = { memory: [6, 3600], report: [12, 3600], ping: [400, 3600] };
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
@@ -43,8 +43,9 @@ export async function onRequest({ request, env }) {
       if (await limited(db, ip, 'memory')) return json({ error: 'You have pinned a few memories already. Try again in a while.' }, 429);
       const b = await body(), lat = +b.lat, lon = +b.lon, text = clean(b.text, 280), name = clean(b.name, 40);
       if (!inBox(lat, lon) || text.length < 3) return json({ error: 'bad memory' }, 400);
-      const r = await db.prepare('insert into memories (lat, lon, text, name, ts) values (?,?,?,?,?)').bind(lat, lon, text, name, now).run();
-      return json({ id: r.meta.last_row_id, lat, lon, text, name, ts: now }, 201);
+      // hidden=2: pending admin approval; hidden=0: public; hidden=1: hidden/rejected
+      const r = await db.prepare('insert into memories (lat, lon, text, name, ts, hidden) values (?,?,?,?,?,2)').bind(lat, lon, text, name, now).run();
+      return json({ id: r.meta.last_row_id, lat, lon, text, name, ts: now, pending: true }, 201);
     }
     if (method === 'POST' && path === '/api/reports') {
       if (await limited(db, ip, 'report')) return json({ error: 'Too many reports from here. Try again in a while.' }, 429);
@@ -69,7 +70,15 @@ export async function onRequest({ request, env }) {
         await db.prepare('update reports set status=? where id=?').bind(st, +m[1]).run();
         return json({ ok: true });
       }
+      if (method === 'GET' && path === '/api/admin/memories') return json((await db.prepare('select id, lat, lon, text, name, ts, hidden from memories order by id desc limit 500').all()).results);
       m = path.match(/^\/api\/admin\/memories\/(\d+)$/);
+      if (method === 'PATCH' && m) {
+        const st = (await body()).status;
+        const code = { approved: 0, hidden: 1, pending: 2 }[st];
+        if (code === undefined) return json({ error: 'bad status' }, 400);
+        await db.prepare('update memories set hidden=? where id=?').bind(code, +m[1]).run();
+        return json({ ok: true, hidden: code });
+      }
       if (method === 'DELETE' && m) { await db.prepare('update memories set hidden=1 where id=?').bind(+m[1]).run(); return json({ ok: true }); }
     }
     return json({ error: 'not found' }, 404);

@@ -17,12 +17,17 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 TILES = ROOT / "tiles"
 
-# Area of interest (WGS84). Covers Mukkombu to Kallanai, Samayapuram to the airport/NIT.
-BBOX = dict(south=10.72, north=10.95, west=78.58, east=78.84)
+# Original frame. The metre origin and the image origin are taken from this and never
+# from BBOX, so growing the map south or west does not move a single existing tile.
+_FRAME = dict(south=10.72, north=10.95, west=78.58, east=78.84)
 
-# Local metre frame centred on the bbox centre (equirectangular, fine over 30 km).
-LAT0 = (BBOX["south"] + BBOX["north"]) / 2
-LON0 = (BBOX["west"] + BBOX["east"]) / 2
+# Drawn area (WGS84). North includes Manachanallur, south-west reaches Inamkulathur
+# (covering CARE College on the Dindigul highway), south-east reaches Mathur.
+BBOX = dict(south=10.67, north=10.95, west=78.51, east=78.84)
+
+# Local metre frame, frozen on the original city centre.
+LAT0 = (_FRAME["south"] + _FRAME["north"]) / 2
+LON0 = (_FRAME["west"] + _FRAME["east"]) / 2
 M_PER_DEG_LAT = 110_574.0
 M_PER_DEG_LON = 111_320.0 * math.cos(math.radians(LAT0))
 
@@ -63,15 +68,21 @@ def lonlat_from_iso(px, py):
 
 
 # --- image extent ------------------------------------------------------------------------
-_corners = [to_metres(BBOX[ew], BBOX[ns]) for ew in ("west", "east") for ns in ("south", "north")]
-_sx = [(x - y) * K for x, y in _corners]
-_sy = [-(x + y) * K / 2 for x, y in _corners]
+# Width and origin stay on the original frame so existing tiles do not shift.
+# Height grows slightly downward to fit Inamkulathur while staying inside zoom level 17.
+_frame_corners = [to_metres(_FRAME[ew], _FRAME[ns]) for ew in ("west", "east") for ns in ("south", "north")]
+_sx = [(x - y) * K for x, y in _frame_corners]
+_sy = [-(x + y) * K / 2 for x, y in _frame_corners]
 HEADROOM = 144  # px of room above the northern-most ground for tall buildings. Fixed (not VK-derived) so changing VK never shifts stored pixel coordinates
 _X0 = min(_sx)
 _Y0 = min(_sy) - HEADROOM
 WIDTH = int(math.ceil(max(_sx) - _X0))
-HEIGHT = int(math.ceil(max(_sy) - _Y0))
-MAX_LEVEL = int(math.ceil(math.log2(max(WIDTH, HEIGHT))))
+_inam_s = to_metres(BBOX["west"], BBOX["south"])
+# Add 12,000 px of blurred countryside margin below the southern border (matching the 12,128 px north margin)
+HEIGHT = int(math.ceil(max(max(_sy), -(_inam_s[0] + _inam_s[1]) * K / 2) - _Y0)) + 12000
+MAX_LEVEL = 17
+if max(WIDTH, HEIGHT) > 2 ** MAX_LEVEL:
+    raise RuntimeError(f"map {WIDTH}x{HEIGHT} no longer fits zoom level {MAX_LEVEL}")
 
 
 def geo_block() -> dict:
